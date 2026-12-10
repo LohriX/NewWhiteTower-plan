@@ -9,6 +9,7 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Build;
 import android.os.Bundle;
+import android.util.TypedValue;
 import android.view.View;
 import android.widget.RemoteViews;
 
@@ -25,14 +26,14 @@ public class ScheduleMemoWidget extends AppWidgetProvider {
     @Override
     public void onUpdate(Context context, AppWidgetManager appWidgetManager, int[] appWidgetIds) {
         for (int id : appWidgetIds) {
-            updateWidget(context, appWidgetManager, id);
+            updateWidget(context, appWidgetManager, id, null);
         }
     }
 
     @Override
     public void onAppWidgetOptionsChanged(Context context, AppWidgetManager appWidgetManager,
                                           int appWidgetId, Bundle newOptions) {
-        updateWidget(context, appWidgetManager, appWidgetId);
+        updateWidget(context, appWidgetManager, appWidgetId, newOptions);
     }
 
     public static void refresh(Context context) {
@@ -42,14 +43,14 @@ public class ScheduleMemoWidget extends AppWidgetProvider {
             int[] ids = mgr.getAppWidgetIds(cn);
             if (ids != null) {
                 for (int id : ids) {
-                    updateWidget(context, mgr, id);
+                    updateWidget(context, mgr, id, null);
                 }
             }
         } catch (Exception ignored) {
         }
     }
 
-    private static void updateWidget(Context context, AppWidgetManager mgr, int widgetId) {
+    private static void updateWidget(Context context, AppWidgetManager mgr, int widgetId, Bundle options) {
         RemoteViews rv = new RemoteViews(context.getPackageName(), R.layout.widget_memo_layout);
 
         SharedPreferences sp = context.getSharedPreferences("schedule_store", Context.MODE_PRIVATE);
@@ -73,17 +74,24 @@ public class ScheduleMemoWidget extends AppWidgetProvider {
             }
         }
 
-        int widthDp = 0;
-        try {
-            Bundle opts = mgr.getAppWidgetOptions(widgetId);
-            widthDp = opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0);
-        } catch (Exception ignored) {
+        Bundle opts = options;
+        if (opts == null) {
+            try {
+                opts = mgr.getAppWidgetOptions(widgetId);
+            } catch (Exception ignored) {
+            }
         }
-        boolean wide = widthDp >= 180;
+        int widthDp = 0;
+        if (opts != null) {
+            widthDp = Math.max(opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0),
+                    opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, 0));
+        }
+        boolean wide = widthDp >= 170;
 
         String todayLabel = new SimpleDateFormat("M月d日 E", Locale.CHINA).format(new Date());
         rv.setTextViewText(R.id.widget_memo_title, wide ? "备忘 · " + todayLabel : "备忘");
         rv.setTextViewText(R.id.widget_memo_1, m1.length() == 0 ? "还没有备忘" : m1);
+        rv.setTextViewTextSize(R.id.widget_memo_1, TypedValue.COMPLEX_UNIT_SP, wide ? 12 : 13);
 
         boolean showSecond = wide && m2.length() > 0;
         rv.setViewVisibility(R.id.widget_memo_2, showSecond ? View.VISIBLE : View.GONE);

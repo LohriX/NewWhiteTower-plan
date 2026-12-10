@@ -22,7 +22,7 @@
             android:layout_height="wrap_content"
             android:text="日课"
             android:textColor="@color/w_muted"
-            android:textSize="10sp"
+            android:textSize="11sp"
             android:letterSpacing="0.12"
             android:maxLines="1" />
 
@@ -32,7 +32,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
             android:textColor="@color/w_ink"
-            android:textSize="15sp"
+            android:textSize="18sp"
             android:fontFamily="serif"
             android:letterSpacing="0.04"
             android:maxLines="1"
@@ -41,13 +41,14 @@
         <TextView
             android:id="@+id/widget_daily_item"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:layout_marginTop="7dp"
             android:textColor="@color/w_ink2"
-            android:textSize="10sp"
-            android:maxLines="2"
+            android:textSize="12sp"
+            android:maxLines="5"
             android:ellipsize="end"
-            android:lineSpacingExtra="1dp" />
+            android:lineSpacingExtra="2dp" />
     </LinearLayout>
 
     <ImageView
@@ -71,7 +72,7 @@
             android:layout_height="wrap_content"
             android:text="奖励"
             android:textColor="@color/w_muted"
-            android:textSize="10sp"
+            android:textSize="11sp"
             android:letterSpacing="0.12"
             android:maxLines="1" />
 
@@ -81,7 +82,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
             android:textColor="@color/w_red"
-            android:textSize="15sp"
+            android:textSize="18sp"
             android:fontFamily="serif"
             android:letterSpacing="0.06"
             android:maxLines="1" />
@@ -89,12 +90,13 @@
         <TextView
             android:id="@+id/widget_daily_reward"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:layout_marginTop="7dp"
             android:textColor="@color/w_ink2"
-            android:textSize="10sp"
-            android:maxLines="2"
+            android:textSize="12sp"
+            android:maxLines="5"
             android:ellipsize="end"
-            android:lineSpacingExtra="1dp" />
+            android:lineSpacingExtra="2dp" />
     </LinearLayout>
 </LinearLayout>

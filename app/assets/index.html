@@ -136,6 +136,9 @@ body::before{
   font-family:var(--serif); font-size:13px; padding:3px 6px; outline:none;
 }
 .gain-in input:focus{border-color:var(--red);}
+.repeat-in{font-size:12px; color:var(--muted); display:flex; align-items:center; gap:4px; letter-spacing:.06em; white-space:nowrap;}
+.repeat-in input{width:14px; height:14px; accent-color:var(--red); margin:0;}
+.rep{font-style:normal; font-size:10px; color:var(--red); border:1px solid rgba(179,43,33,.35); padding:0 4px; margin-left:6px; letter-spacing:.08em; vertical-align:1px;}
 .hint{font-size:11px; color:var(--muted-2); letter-spacing:.08em;}
 
 /* ---------- 按钮 ---------- */
@@ -203,7 +206,8 @@ body::before{
 .rw-go{border:1px solid var(--red); background:transparent; color:var(--red); font-size:11px; letter-spacing:.1em; padding:3px 8px; cursor:pointer; flex:none;}
 .rw-go:active{background:var(--red); color:#fff;}
 .rw-go:disabled{opacity:.35; border-color:var(--line-2); color:var(--muted);}
-.log-head{margin:24px 0 6px; font-size:11px; letter-spacing:.2em; color:var(--muted-2);}
+.log-head{margin:24px 0 6px; font-size:11px; letter-spacing:.2em; color:var(--muted-2); display:flex; justify-content:space-between; align-items:center;}
+.log-more{border:0; background:transparent; color:var(--red); font-size:11px; letter-spacing:.1em; padding:0; cursor:pointer;}
 .loglist{list-style:none; margin:0; padding:0;}
 .loglist li{display:flex; justify-content:space-between; gap:10px; padding:7px 2px; border-bottom:1px dashed var(--line); font-size:12px; color:var(--muted);}
 .loglist .log-empty{justify-content:center; color:var(--muted-2); border-bottom:0; font-size:11px; letter-spacing:.1em;}
@@ -231,6 +235,10 @@ body::before{
   font-size:14px; padding:9px 10px; outline:none; font-family:var(--sans);
 }
 .field input:focus{border-color:var(--red);}
+.field .lb input[type="checkbox"]{width:14px; height:14px; accent-color:var(--red); vertical-align:-2px; margin-right:4px;}
+.log-sum{display:flex; justify-content:space-between; align-items:baseline; padding:4px 2px 12px; border-bottom:1px solid var(--line); margin-bottom:6px; font-size:12px; color:var(--muted); letter-spacing:.06em;}
+.log-sum b{color:var(--red); font-family:var(--serif); font-size:14px;}
+.ver{text-align:center; font-size:11px; color:var(--muted-2); letter-spacing:.12em; margin-top:18px;}
 .sheet-btns{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:6px;}
 .sheet-btns .btn{padding:9px 6px;}
 .sheet-btns .span2{grid-column:1 / -1;}
@@ -287,6 +295,7 @@ body::before{
         <input class="add-main" id="planText" placeholder="写下一件要做的事…" maxlength="80" autocomplete="off">
         <div class="add-sub">
           <label class="gain-in">完成后得 <input id="planReward" type="number" min="0" step="1" value="1"> <span class="coinName">星币</span></label>
+          <label class="repeat-in"><input type="checkbox" id="planRepeat"> 每日重复</label>
           <button class="btn btn--red" type="submit">添加</button>
         </div>
       </form>
@@ -330,7 +339,10 @@ body::before{
           <button class="btn btn--red" type="submit">上架</button>
         </div>
       </form>
-      <div class="log-head">最近兑换</div>
+      <div class="log-head">
+        <span>最近兑换</span>
+        <button class="log-more" id="logMore">总览 →</button>
+      </div>
       <ul class="loglist" id="logList"></ul>
     </section>
   </main>
@@ -347,6 +359,43 @@ body::before{
     <div class="cal-week"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div>
     <div class="cal-grid" id="calGrid2"></div>
     <div class="cal-foot"><button class="btn" id="calTodayBtn">回到今天</button></div>
+  </div>
+</div>
+
+<!-- 编辑条目 -->
+<div class="mask" id="editMask" hidden>
+  <div class="sheet">
+    <div class="sheet-head">
+      <span class="t" id="editTitle">编辑</span>
+      <button class="sheet-close" id="editClose">×</button>
+    </div>
+    <label class="field">
+      <span class="lb">内容</span>
+      <input id="editText" maxlength="80" autocomplete="off">
+    </label>
+    <label class="field" id="editNumField">
+      <span class="lb" id="editNumLabel">完成后得</span>
+      <input id="editNum" type="number" min="0" step="1">
+    </label>
+    <label class="field" id="editRepeatField" hidden>
+      <span class="lb"><input type="checkbox" id="editRepeat"> 每日重复</span>
+    </label>
+    <div class="sheet-btns">
+      <button class="btn btn--danger" id="editDelete">删除</button>
+      <button class="btn btn--red" id="editSave">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 兑换总览 -->
+<div class="mask" id="logMask" hidden>
+  <div class="sheet">
+    <div class="sheet-head">
+      <span class="t">兑换总览</span>
+      <button class="sheet-close" id="logClose">×</button>
+    </div>
+    <div class="log-sum" id="logSum"></div>
+    <ul class="loglist" id="logAll"></ul>
   </div>
 </div>
 
@@ -375,6 +424,7 @@ body::before{
         <button class="btn btn--red btn--sm" id="btnDoImport">确认导入</button>
       </div>
     </div>
+    <div class="ver">计划表 v1.3</div>
   </div>
 </div>
 
@@ -450,7 +500,10 @@ function tickDay(){
     var prev = S.plans[S.lastDay] || [];
     var carry = [];
     for(var i=0;i<prev.length;i++){
-      if(!prev[i].done){ carry.push({ id:uid(), text:prev[i].text, reward:prev[i].reward, done:false }); }
+      var p = prev[i];
+      if(!p.done || p.repeat){
+        carry.push({ id:uid(), text:p.text, reward:p.reward, done:false, repeat:!!p.repeat });
+      }
     }
     if(carry.length){ S.plans[t] = (S.plans[t] || []).concat(carry); }
   }
@@ -489,7 +542,7 @@ function renderDaily(){
     var p = list[j];
     html += '<li class="item'+(p.done?' done':'')+'" data-id="'+p.id+'">'
       + '<button class="ck" data-act="toggle" aria-label="打卡"></button>'
-      + '<span class="txt">'+esc(p.text)+'</span>'
+      + '<span class="txt">'+esc(p.text)+(p.repeat?'<em class="rep">每日</em>':'')+'</span>'
       + '<span class="gain">'+p.reward+'</span>'
       + '<button class="del" data-act="delPlan" aria-label="删除">×</button>'
       + '</li>';
@@ -687,6 +740,10 @@ document.getElementById('planList').addEventListener('click', function(e){
     if(idx >= 0){ arr.splice(idx,1); }
     if(p.done){ S.balance = Math.max(0, S.balance - p.reward); }
     save(); renderDaily(); updateBalance();
+  } else {
+    var el = e.target;
+    while(el && el !== li && !(el.classList && el.classList.contains('txt'))){ el = el.parentElement; }
+    if(el && el.classList && el.classList.contains('txt')){ openEditPlan(id); }
   }
 });
 
@@ -694,13 +751,15 @@ document.getElementById('planForm').addEventListener('submit', function(e){
   e.preventDefault();
   var inp = document.getElementById('planText');
   var rw = document.getElementById('planReward');
+  var rp = document.getElementById('planRepeat');
   var txt = (inp.value || '').trim();
   if(!txt){ inp.focus(); return; }
   var reward = num(rw.value, 1);
   if(!S.plans[cur]){ S.plans[cur] = []; }
-  S.plans[cur].push({ id:uid(), text:txt, reward:reward, done:false });
+  S.plans[cur].push({ id:uid(), text:txt, reward:reward, done:false, repeat:rp.checked });
   inp.value = '';
   rw.value = 1;
+  rp.checked = false;
   save(); renderDaily();
   inp.focus();
 });
@@ -847,7 +906,122 @@ document.getElementById('rewardList').addEventListener('click', function(e){
     S.log.unshift({ id:uid(), name:r.name, cost:r.cost, time:nowTime() });
     save(); renderReward(); updateBalance();
     toast('已兑换 · ' + r.name);
+    return;
   }
+  if(t.classList && t.classList.contains('rw-name')){
+    openEditReward(id);
+  }
+});
+
+/* ---------- 编辑 ---------- */
+var editTarget = null;
+
+function findById(arr, id){
+  for(var i=0;i<arr.length;i++){ if(arr[i].id === id){ return arr[i]; } }
+  return null;
+}
+
+function openEditPlan(id){
+  var p = findById(S.plans[cur] || [], id);
+  if(!p){ return; }
+  editTarget = { type:'plan', id:id, date:cur };
+  document.getElementById('editTitle').textContent = '编辑日课';
+  document.getElementById('editText').value = p.text;
+  document.getElementById('editNumLabel').textContent = '完成后得';
+  var n = document.getElementById('editNum');
+  n.min = 0;
+  n.value = p.reward;
+  document.getElementById('editRepeatField').hidden = false;
+  document.getElementById('editRepeat').checked = !!p.repeat;
+  document.getElementById('editMask').hidden = false;
+}
+
+function openEditReward(id){
+  var r = findById(S.rewards, id);
+  if(!r){ return; }
+  editTarget = { type:'reward', id:id };
+  document.getElementById('editTitle').textContent = '编辑奖励';
+  document.getElementById('editText').value = r.name;
+  document.getElementById('editNumLabel').textContent = '花费';
+  var n = document.getElementById('editNum');
+  n.min = 1;
+  n.value = r.cost;
+  document.getElementById('editRepeatField').hidden = true;
+  document.getElementById('editMask').hidden = false;
+}
+
+function closeEdit(){
+  document.getElementById('editMask').hidden = true;
+  editTarget = null;
+}
+
+function saveEdit(){
+  if(!editTarget){ return; }
+  var text = (document.getElementById('editText').value || '').trim();
+  if(!text){ toast('内容不能为空'); return; }
+  var v = parseInt(document.getElementById('editNum').value, 10);
+  if(isNaN(v) || v < 0){ v = 0; }
+  if(editTarget.type === 'plan'){
+    var p = findById(S.plans[editTarget.date] || [], editTarget.id);
+    if(p){
+      p.text = text;
+      p.reward = v;
+      p.repeat = document.getElementById('editRepeat').checked;
+    }
+  } else {
+    var r = findById(S.rewards, editTarget.id);
+    if(r){
+      r.name = text;
+      r.cost = Math.max(1, v);
+    }
+  }
+  save(); closeEdit(); renderAll();
+}
+
+function deleteEdit(){
+  if(!editTarget){ return; }
+  if(editTarget.type === 'plan'){
+    var arr = S.plans[editTarget.date] || [];
+    var p = findById(arr, editTarget.id);
+    if(p){
+      var i = arr.indexOf(p);
+      if(i >= 0){ arr.splice(i,1); }
+      if(p.done){ S.balance = Math.max(0, S.balance - p.reward); }
+    }
+  } else {
+    for(var j=0;j<S.rewards.length;j++){
+      if(S.rewards[j].id === editTarget.id){ S.rewards.splice(j,1); break; }
+    }
+  }
+  save(); closeEdit(); renderAll();
+}
+
+document.getElementById('editClose').addEventListener('click', closeEdit);
+document.getElementById('editSave').addEventListener('click', saveEdit);
+document.getElementById('editDelete').addEventListener('click', deleteEdit);
+document.getElementById('editMask').addEventListener('click', function(e){
+  if(e.target === this){ closeEdit(); }
+});
+
+/* ---------- 兑换总览 ---------- */
+document.getElementById('logMore').addEventListener('click', function(){
+  var sum = 0;
+  for(var i=0;i<S.log.length;i++){ sum += S.log[i].cost; }
+  document.getElementById('logSum').innerHTML = '已兑换 <b>' + S.log.length + '</b> 次 · 共花费 ◆ <b>' + sum + '</b>';
+  var html = '';
+  if(S.log.length === 0){ html = '<li class="log-empty">还没有兑换记录。</li>'; }
+  for(var j=0;j<S.log.length;j++){
+    var g = S.log[j];
+    html += '<li><span>' + esc(g.time||'') + ' · ' + esc(g.name) + '</span><span class="l-cost">◆' + g.cost + '</span></li>';
+  }
+  document.getElementById('logAll').innerHTML = html;
+  document.getElementById('logMask').hidden = false;
+});
+document.getElementById('logClose').addEventListener('click', function(){
+  document.getElementById('logMask').hidden = true;
+});
+document.getElementById('logMask').addEventListener('click', function(e){
+  if(e.target === this){ this.hidden = true; }
 });
 
 /* ---------- 设置 ---------- */
