@@ -362,8 +362,10 @@ body::before{
       <input id="coinInput" maxlength="8" placeholder="星币">
     </label>
     <div class="sheet-btns">
-      <button class="btn" id="btnExport">导出备份</button>
-      <button class="btn" id="btnImport">导入备份</button>
+      <button class="btn" id="btnExportFile">导出文件</button>
+      <button class="btn" id="btnImportFile">导入文件</button>
+      <button class="btn" id="btnExportText">复制文本</button>
+      <button class="btn" id="btnImportText">粘贴导入</button>
       <button class="btn btn--danger span2" id="btnReset">清空全部数据</button>
     </div>
     <div class="backup-box" id="backupBox">
@@ -863,22 +865,54 @@ document.getElementById('coinInput').addEventListener('input', function(){
   if(v){ S.coin = v; save(); updateBalance(); }
 });
 
-document.getElementById('btnExport').addEventListener('click', function(){
-  var box = document.getElementById('backupBox');
-  var txt = document.getElementById('backupText');
-  box.className = 'backup-box on';
-  txt.value = JSON.stringify(S, null, 1);
-  txt.select();
+document.getElementById('btnExportFile').addEventListener('click', function(){
+  if(window.AndroidBackup && window.AndroidBackup.save){
+    window.AndroidBackup.save(JSON.stringify(S));
+    toast('选择保存位置');
+  } else {
+    showBackupBox(JSON.stringify(S, null, 1));
+    toast('此环境不支持文件保存，已显示文本');
+  }
 });
 
-document.getElementById('btnImport').addEventListener('click', function(){
+document.getElementById('btnImportFile').addEventListener('click', function(){
+  if(window.AndroidBackup && window.AndroidBackup.openBackup){
+    window.AndroidBackup.openBackup();
+    toast('选择备份文件');
+  } else {
+    toast('此环境不支持文件导入');
+  }
+});
+
+document.getElementById('btnExportText').addEventListener('click', function(){
+  showBackupBox(JSON.stringify(S, null, 1));
+});
+
+document.getElementById('btnImportText').addEventListener('click', function(){
+  showBackupBox('');
+  setTimeout(function(){ document.getElementById('backupText').focus(); }, 50);
+});
+
+function showBackupBox(text){
   var box = document.getElementById('backupBox');
   var txt = document.getElementById('backupText');
   box.className = 'backup-box on';
-  txt.value = '';
-  txt.placeholder = '把备份文本粘贴到这里';
-  txt.focus();
-});
+  txt.value = text;
+  if(text){ txt.select(); }
+}
+
+window.__importBackup = function(raw){
+  try{
+    var o = JSON.parse(raw);
+    S = merge(o);
+    save();
+    closeSheet();
+    cur = todayStr();
+    calMonth = ymOf(cur);
+    renderAll();
+    toast('导入成功');
+  }catch(e){ toast('备份文件格式不对'); }
+};
 
 document.getElementById('btnCopy').addEventListener('click', function(){
   var txt = document.getElementById('backupText');
@@ -892,12 +926,7 @@ document.getElementById('btnCopy').addEventListener('click', function(){
 document.getElementById('btnDoImport').addEventListener('click', function(){
   var raw = (document.getElementById('backupText').value || '').trim();
   if(!raw){ toast('先粘贴备份文本'); return; }
-  try{
-    var o = JSON.parse(raw);
-    S = merge(o);
-    save(); closeSheet(); renderAll();
-    toast('导入成功');
-  }catch(e){ toast('格式不对，无法导入'); }
+  window.__importBackup(raw);
 });
 
 document.getElementById('btnReset').addEventListener('click', function(){

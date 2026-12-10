@@ -60,10 +60,13 @@ Write-Host "== 6/8 zipalign =="
 if ($LASTEXITCODE -ne 0) { throw "zipalign failed" }
 
 Write-Host "== 7/8 sign =="
-if (-not (Test-Path "$build\release.jks")) {
-    & $keytool -genkeypair -keystore "$build\release.jks" -alias schedule -keyalg RSA -keysize 2048 -validity 10000 -storepass schedule123 -keypass schedule123 -dname "CN=Plan Schedule, OU=Personal, O=Personal, L=Shanghai, ST=Shanghai, C=CN" | Out-Null
+$signing = Join-Path $root 'signing'
+New-Item -ItemType Directory -Force -Path $signing | Out-Null
+$keystore = Join-Path $signing 'release.jks'
+if (-not (Test-Path $keystore)) {
+    & $keytool -genkeypair -keystore $keystore -alias schedule -keyalg RSA -keysize 2048 -validity 10000 -storepass schedule123 -keypass schedule123 -dname "CN=Plan Schedule, OU=Personal, O=Personal, L=Shanghai, ST=Shanghai, C=CN" | Out-Null
 }
-& $apksigner sign --ks "$build\release.jks" --ks-pass pass:schedule123 --key-pass pass:schedule123 --ks-key-alias schedule --out "$build\signed.apk" "$build\aligned.apk"
+& $apksigner sign --ks $keystore --ks-pass pass:schedule123 --key-pass pass:schedule123 --ks-key-alias schedule --out "$build\signed.apk" "$build\aligned.apk"
 if ($LASTEXITCODE -ne 0) { throw "apksigner sign failed" }
 Copy-Item "$build\signed.apk" "$out\PlanSchedule.apk" -Force
 

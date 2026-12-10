@@ -9,7 +9,6 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Build;
 import android.os.Bundle;
-import android.util.TypedValue;
 import android.view.View;
 import android.widget.RemoteViews;
 
@@ -20,8 +19,8 @@ import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
 
-/** 桌面小组件：显示今日日课进度、奖励余额与前两条未完成事项。 */
-public class ScheduleWidgetProvider extends AppWidgetProvider {
+/** 日课+奖励小组件（4×2）：左侧日课进度与待办，右侧奖励余额与一件奖励。 */
+public class ScheduleDailyWidget extends AppWidgetProvider {
 
     @Override
     public void onUpdate(Context context, AppWidgetManager appWidgetManager, int[] appWidgetIds) {
@@ -30,11 +29,10 @@ public class ScheduleWidgetProvider extends AppWidgetProvider {
         }
     }
 
-    /** 应用内数据变化时调用，刷新所有小组件。 */
     public static void refresh(Context context) {
         try {
             AppWidgetManager mgr = AppWidgetManager.getInstance(context);
-            ComponentName cn = new ComponentName(context, ScheduleWidgetProvider.class);
+            ComponentName cn = new ComponentName(context, ScheduleDailyWidget.class);
             int[] ids = mgr.getAppWidgetIds(cn);
             if (ids != null) {
                 for (int id : ids) {
@@ -46,7 +44,7 @@ public class ScheduleWidgetProvider extends AppWidgetProvider {
     }
 
     private static void updateWidget(Context context, AppWidgetManager mgr, int widgetId) {
-        RemoteViews rv = new RemoteViews(context.getPackageName(), R.layout.widget_layout);
+        RemoteViews rv = new RemoteViews(context.getPackageName(), R.layout.widget_daily_layout);
 
         SharedPreferences sp = context.getSharedPreferences("schedule_store", Context.MODE_PRIVATE);
         String raw = sp.getString("schedule_v1", null);
@@ -55,11 +53,11 @@ public class ScheduleWidgetProvider extends AppWidgetProvider {
         int balance = 0;
         int total = 0;
         int done = 0;
-        String[] undone = new String[3];
-        int undoneCount = 0;
+        String item1 = "";
+        String rewardName = "";
+        int rewardCost = 0;
 
         String todayKey = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
-        String todayLabel = new SimpleDateFormat("M月d日 E", Locale.CHINA).format(new Date());
 
         if (raw != null) {
             try {
@@ -78,48 +76,30 @@ public class ScheduleWidgetProvider extends AppWidgetProvider {
                             }
                             if (p.optBoolean("done", false)) {
                                 done++;
-                            } else if (undoneCount < 3) {
-                                undone[undoneCount] = p.optString("text", "");
-                                undoneCount++;
+                            } else if (item1.length() == 0) {
+                                item1 = p.optString("text", "");
                             }
                         }
+                    }
+                }
+                JSONArray rewards = o.optJSONArray("rewards");
+                if (rewards != null && rewards.length() > 0) {
+                    JSONObject r = rewards.optJSONObject(0);
+                    if (r != null) {
+                        rewardName = r.optString("name", "");
+                        rewardCost = r.optInt("cost", 0);
                     }
                 }
             } catch (Exception ignored) {
             }
         }
 
-        int widthDp = 0;
-        try {
-            Bundle opts = mgr.getAppWidgetOptions(widgetId);
-            widthDp = opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0);
-        } catch (Exception ignored) {
-        }
-        boolean narrow = widthDp > 0 && widthDp < 180;
-
-        String shortLabel = new SimpleDateFormat("M月d日", Locale.CHINA).format(new Date());
-        rv.setTextViewText(R.id.widget_title, narrow ? shortLabel : "日课 · " + todayLabel);
-        rv.setTextViewText(R.id.widget_prog, total == 0 ? "今日 · 0 条" : "完成 " + done + " / " + total);
-        rv.setTextViewText(R.id.widget_balance, "◆ " + balance + " " + coin);
-        if (narrow) {
-            rv.setTextViewTextSize(R.id.widget_prog, TypedValue.COMPLEX_UNIT_SP, 14);
-        }
-
-        if (total == 0) {
-            rv.setTextViewText(R.id.widget_item1, "点此写下今日计划");
-            rv.setViewVisibility(R.id.widget_item2, View.GONE);
-        } else if (undoneCount == 0) {
-            rv.setTextViewText(R.id.widget_item1, "今日全部完成");
-            rv.setViewVisibility(R.id.widget_item2, View.GONE);
-        } else {
-            rv.setTextViewText(R.id.widget_item1, "○ " + undone[0]);
-            if (undoneCount > 1 && !narrow) {
-                rv.setTextViewText(R.id.widget_item2, "○ " + undone[1]);
-                rv.setViewVisibility(R.id.widget_item2, View.VISIBLE);
-            } else {
-                rv.setViewVisibility(R.id.widget_item2, View.GONE);
-            }
-        }
+        rv.setTextViewText(R.id.widget_daily_prog, total == 0 ? "今日 · 0 条" : "完成 " + done + " / " + total);
+        rv.setTextViewText(R.id.widget_daily_item,
+                total == 0 ? "点此写下今日计划" : (done == total ? "全部完成" : "○ " + item1));
+        rv.setTextViewText(R.id.widget_daily_balance, "◆ " + balance);
+        rv.setTextViewText(R.id.widget_daily_reward,
+                rewardName.length() == 0 ? "奖励铺空空" : rewardName + " · " + rewardCost);
 
         int flags = PendingIntent.FLAG_UPDATE_CURRENT;
         if (Build.VERSION.SDK_INT >= 23) {
@@ -130,15 +110,15 @@ public class ScheduleWidgetProvider extends AppWidgetProvider {
         daily.putExtra("tab", "daily");
         daily.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         PendingIntent piDaily = PendingIntent.getActivity(context, 1, daily, flags);
-        rv.setOnClickPendingIntent(R.id.widget_root, piDaily);
-        rv.setOnClickPendingIntent(R.id.widget_prog, piDaily);
-        rv.setOnClickPendingIntent(R.id.widget_item1, piDaily);
+        rv.setOnClickPendingIntent(R.id.widget_daily_left, piDaily);
+        rv.setOnClickPendingIntent(R.id.widget_daily_item, piDaily);
 
         Intent reward = new Intent(context, MainActivity.class);
         reward.putExtra("tab", "reward");
         reward.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         PendingIntent piReward = PendingIntent.getActivity(context, 2, reward, flags);
-        rv.setOnClickPendingIntent(R.id.widget_balance, piReward);
+        rv.setOnClickPendingIntent(R.id.widget_daily_right, piReward);
+        rv.setOnClickPendingIntent(R.id.widget_daily_reward, piReward);
 
         mgr.updateAppWidget(widgetId, rv);
     }
