@@ -653,6 +653,10 @@ document.getElementById('walletBtn').addEventListener('click', function(){
   showTab('reward');
 });
 
+window.__setTab = function(t){
+  if(t === 'daily' || t === 'memo' || t === 'reward'){ showTab(t); }
+};
+
 function toast(msg){
   var el = document.getElementById('toast');
   el.textContent = msg;

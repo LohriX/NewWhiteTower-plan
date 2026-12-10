@@ -29,6 +29,12 @@ public class ScheduleDailyWidget extends AppWidgetProvider {
         }
     }
 
+    @Override
+    public void onAppWidgetOptionsChanged(Context context, AppWidgetManager appWidgetManager,
+                                          int appWidgetId, Bundle newOptions) {
+        updateWidget(context, appWidgetManager, appWidgetId);
+    }
+
     public static void refresh(Context context) {
         try {
             AppWidgetManager mgr = AppWidgetManager.getInstance(context);

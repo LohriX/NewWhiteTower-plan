@@ -50,7 +50,7 @@
             android:lineSpacingExtra="1dp" />
     </LinearLayout>
 
-    <View
+    <ImageView
         android:layout_width="1dp"
         android:layout_height="match_parent"
         android:background="@color/w_line" />

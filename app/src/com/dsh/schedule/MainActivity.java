@@ -31,6 +31,7 @@ public class MainActivity extends Activity {
 
     private WebView webView;
     private String pendingJson = null;
+    private String pendingTab = null;
 
     /** 同步键值存储，数据落在 SharedPreferences，避免 file:// 下 localStorage 不稳定。 */
     public static class Store {
@@ -72,21 +73,48 @@ public class MainActivity extends Activity {
         ws.setDomStorageEnabled(true);
         ws.setAllowFileAccess(true);
         ws.setAllowContentAccess(true);
-        webView.setWebViewClient(new WebViewClient());
+        webView.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                if (pendingTab != null) {
+                    view.evaluateJavascript("window.__setTab&&window.__setTab('" + pendingTab + "')", null);
+                    pendingTab = null;
+                }
+            }
+        });
         webView.addJavascriptInterface(
                 new Store(getSharedPreferences("schedule_store", MODE_PRIVATE), getApplicationContext()),
                 "AndroidStore");
         webView.addJavascriptInterface(this, "AndroidBackup");
 
         String tab = getIntent() == null ? null : getIntent().getStringExtra("tab");
+        if ("reward".equals(tab) || "memo".equals(tab) || "daily".equals(tab)) {
+            pendingTab = tab;
+        }
         String url = "file:///android_asset/index.html";
-        if ("reward".equals(tab) || "memo".equals(tab)) {
-            url += "#tab=" + tab;
+        if (pendingTab != null) {
+            url += "#tab=" + pendingTab;
         }
         webView.loadUrl(url);
         setContentView(webView);
         ScheduleMemoWidget.refresh(this);
         ScheduleDailyWidget.refresh(this);
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        String tab = intent == null ? null : intent.getStringExtra("tab");
+        if ("reward".equals(tab) || "memo".equals(tab) || "daily".equals(tab)) {
+            final String t = tab;
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    webView.evaluateJavascript("window.__setTab&&window.__setTab('" + t + "')", null);
+                }
+            });
+        }
     }
 
     /** 导出备份：弹出系统保存文件对话框。 */
