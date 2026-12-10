@@ -41,7 +41,9 @@ body::before{
 .title{
   font-family:var(--serif); font-weight:400; font-size:22px;
   letter-spacing:.32em; margin:0; flex:1; line-height:1.2;
+  display:flex; align-items:center; gap:9px;
 }
+.title .mark{width:19px; height:19px; flex:none; margin-right:-2px;}
 .wallet{
   display:inline-flex; align-items:baseline; gap:4px;
   border:1px solid var(--line-2); background:transparent; color:var(--ink);
@@ -113,6 +115,9 @@ body::before{
 .item.done .ck::after{transform:rotate(45deg) scale(1);}
 .item .txt{flex:1; font-size:15px; color:var(--ink-2); word-break:break-all; line-height:1.55;}
 .item.done .txt{color:var(--muted-2); text-decoration:line-through; text-decoration-color:var(--line-2);}
+.item.preview{opacity:.5;}
+.item.preview .ck{border-color:var(--line); background:transparent;}
+.preview-tip{font-size:11px; color:var(--muted-2); letter-spacing:.1em; padding:10px 2px 2px; border-bottom:1px solid var(--line);}
 .gain{flex:none; font-family:var(--serif); font-size:12px; color:var(--red); letter-spacing:.06em;}
 .gain::before{content:"◆"; font-size:8px; margin-right:2px; vertical-align:1px;}
 .del{
@@ -191,6 +196,23 @@ body::before{
 .memo-time{flex:none; font-size:10px; color:var(--muted-2); letter-spacing:.04em; margin-right:2px;}
 .memo-body{flex:1; font-size:14px; color:var(--ink-2); line-height:1.6; word-break:break-all;}
 .memo-edit{flex:1; border:1px solid var(--red); background:#fff; color:var(--ink); font-size:14px; padding:4px 6px; outline:none; font-family:var(--sans); width:100%;}
+.memo-count{font-size:11px; color:var(--muted-2); letter-spacing:.1em; margin:14px 2px 0;}
+.memo-done{flex:none; width:26px; height:26px; border:0; background:transparent; color:var(--muted-2); font-size:15px; cursor:pointer; padding:0; line-height:1;}
+.memo-done:active{color:var(--red);}
+.collect-head{
+  display:flex; align-items:center; gap:8px; width:100%; border:0;
+  border-top:1px solid var(--line); background:transparent; color:var(--muted);
+  font-size:12px; letter-spacing:.12em; padding:12px 2px; margin-top:14px; cursor:pointer;
+}
+.collect-num{color:var(--red); font-family:var(--serif); font-size:13px;}
+.collect-arrow{margin-left:auto; font-size:15px; transition:transform .25s; color:var(--muted-2);}
+.collect-head.open .collect-arrow{transform:rotate(90deg);}
+.collect-list{list-style:none; margin:0; padding:0; display:none;}
+.collect-list.open{display:block;}
+.collect-item{display:flex; align-items:center; gap:10px; border-bottom:1px dashed var(--line); padding:9px 2px; opacity:.75;}
+.collect-item .c-body{flex:1; font-size:13px; color:var(--muted-2); text-decoration:line-through; word-break:break-all; line-height:1.5;}
+.collect-item .restore{border:0; background:transparent; color:var(--muted); font-size:11px; letter-spacing:.06em; cursor:pointer; padding:0 4px; flex:none;}
+.collect-item .restore:active{color:var(--red);}
 
 /* ---------- 奖励 ---------- */
 .shop-head{
@@ -264,7 +286,7 @@ body::before{
 <div class="app">
   <header class="head">
     <div class="head-row">
-      <h1 class="title">计划表</h1>
+      <h1 class="title"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3L29 16 16 29 3 16Z" fill="none" stroke="#B32B21" stroke-width="2.6"/></svg>计划表</h1>
       <button class="wallet" id="walletBtn" title="虚拟奖励">
         <span class="coin-dot">◆</span><b id="balance">0</b><em class="coinName">星币</em>
       </button>
@@ -320,8 +342,15 @@ body::before{
           <button class="btn btn--red" type="submit">记下</button>
         </div>
       </form>
-      <ul class="list" id="memoList" style="margin-top:16px"></ul>
+      <div class="memo-count" id="memoCount">共 0 条</div>
+      <ul class="list" id="memoList" style="margin-top:6px"></ul>
       <div class="empty" id="memoEmpty">还没有备忘。</div>
+      <button class="collect-head" id="collectHead" type="button">
+        <span>收集夹</span>
+        <span class="collect-num" id="collectNum">0</span>
+        <span class="collect-arrow" id="collectArrow">›</span>
+      </button>
+      <ul class="collect-list" id="collectList"></ul>
     </section>
 
     <!-- 奖励 -->
@@ -528,6 +557,20 @@ function updateBalance(){
   for(var i=0;i<els.length;i++){ els[i].textContent = S.coin || '星币'; }
 }
 
+function repeatingTemplates(){
+  var day = todayStr();
+  for(var n=0;n<8;n++){
+    var arr = S.plans[day];
+    if(arr){
+      var reps = [];
+      for(var i=0;i<arr.length;i++){ if(arr[i].repeat){ reps.push(arr[i]); } }
+      if(reps.length){ return reps; }
+    }
+    day = addDay(day, -1);
+  }
+  return [];
+}
+
 function renderDaily(){
   document.getElementById('dateLabel').textContent = fmtDate(cur);
   document.getElementById('backToday').hidden = (cur === todayStr());
@@ -547,17 +590,50 @@ function renderDaily(){
       + '<button class="del" data-act="delPlan" aria-label="删除">×</button>'
       + '</li>';
   }
+
+  // 未来日期：只读预览当天会出现的每日重复计划
+  var hasPreview = false;
+  if(cur > todayStr()){
+    var reps = repeatingTemplates();
+    if(reps.length){
+      hasPreview = true;
+      html += '<li class="preview-tip">以下为每日重复，会在这一天自动出现</li>';
+      for(var q=0;q<reps.length;q++){
+        var r = reps[q];
+        html += '<li class="item preview" data-preview="1">'
+          + '<button class="ck" aria-label="预览"></button>'
+          + '<span class="txt">'+esc(r.text)+'<em class="rep">续</em></span>'
+          + '<span class="gain">'+r.reward+'</span>'
+          + '</li>';
+      }
+    }
+  }
+
   ul.innerHTML = html;
-  document.getElementById('planEmpty').style.display = list.length ? 'none' : 'block';
+  document.getElementById('planEmpty').style.display = (list.length || hasPreview) ? 'none' : 'block';
   calMonth = ymOf(cur);
   renderCalendar();
 }
 
+var collectOpen = false;
+
+function findMemo(id){
+  for(var i=0;i<S.memos.length;i++){ if(S.memos[i].id === id){ return i; } }
+  return -1;
+}
+
 function renderMemo(){
+  var active = [], done = [];
+  for(var i=0;i<S.memos.length;i++){
+    if(S.memos[i].done){ done.push(S.memos[i]); } else { active.push(S.memos[i]); }
+  }
+
+  document.getElementById('memoCount').textContent = '共 ' + S.memos.length + ' 条';
+
   var ul = document.getElementById('memoList');
   var html = '';
-  for(var i=0;i<S.memos.length;i++){
-    var m = S.memos[i];
+  for(var j=0;j<active.length;j++){
+    var m = active[j];
     if(editingMemo === m.id){
       html += '<li class="item" data-id="'+m.id+'">'
         + '<input class="memo-edit" id="memoEditInput" maxlength="200" value="'+esc(m.text)+'">'
@@ -566,12 +642,32 @@ function renderMemo(){
       html += '<li class="item" data-id="'+m.id+'">'
         + '<span class="memo-body" data-act="editMemo">'+esc(m.text)+'</span>'
         + '<span class="memo-time">'+esc(m.time || '')+'</span>'
+        + '<button class="memo-done" data-act="doneMemo" aria-label="划去">✓</button>'
         + '<button class="del" data-act="delMemo" aria-label="删除">×</button>'
         + '</li>';
     }
   }
   ul.innerHTML = html;
-  document.getElementById('memoEmpty').style.display = S.memos.length ? 'none' : 'block';
+
+  var empty = document.getElementById('memoEmpty');
+  empty.style.display = active.length ? 'none' : 'block';
+  empty.textContent = S.memos.length ? '当前备忘都收进收集夹了。' : '还没有备忘。';
+
+  document.getElementById('collectNum').textContent = done.length;
+  document.getElementById('collectHead').className = 'collect-head' + (collectOpen ? ' open' : '');
+  var cl = document.getElementById('collectList');
+  cl.className = 'collect-list' + (collectOpen ? ' open' : '');
+  var ch = '';
+  for(var k=0;k<done.length;k++){
+    var d = done[k];
+    ch += '<li class="collect-item" data-id="'+d.id+'">'
+      + '<span class="c-body">'+esc(d.text)+'</span>'
+      + '<button class="restore" data-act="restoreMemo">恢复</button>'
+      + '<button class="del" data-act="delMemo" aria-label="删除">×</button>'
+      + '</li>';
+  }
+  cl.innerHTML = ch;
+
   var inp = document.getElementById('memoEditInput');
   if(inp){ inp.focus(); }
 }
@@ -723,6 +819,7 @@ document.getElementById('planList').addEventListener('click', function(e){
   var btn = e.target;
   var li = btn.closest ? btn.closest('li') : null;
   if(!li) return;
+  if(li.getAttribute('data-preview') === '1'){ return; }
   var id = li.getAttribute('data-id');
   var act = btn.getAttribute('data-act');
   var arr = S.plans[cur] || [];
@@ -822,6 +919,12 @@ document.getElementById('memoForm').addEventListener('submit', function(e){
 
 document.getElementById('memoList').addEventListener('click', function(e){
   var t = e.target;
+  if(t.getAttribute && t.getAttribute('data-act') === 'doneMemo'){
+    var li = t.closest ? t.closest('li') : null;
+    var idx = findMemo(li.getAttribute('data-id'));
+    if(idx >= 0){ S.memos[idx].done = true; }
+    save(); renderMemo(); return;
+  }
   if(t.getAttribute && t.getAttribute('data-act') === 'delMemo'){
     var li = t.closest ? t.closest('li') : null;
     var id = li.getAttribute('data-id');
@@ -835,6 +938,28 @@ document.getElementById('memoList').addEventListener('click', function(e){
     editingMemo = li2.getAttribute('data-id');
     renderMemo(); return;
   }
+});
+
+document.getElementById('collectList').addEventListener('click', function(e){
+  var t = e.target;
+  var act = t.getAttribute && t.getAttribute('data-act');
+  var li = t.closest ? t.closest('li') : null;
+  if(!li) return;
+  var idx = findMemo(li.getAttribute('data-id'));
+  if(idx < 0) return;
+  if(act === 'restoreMemo'){
+    S.memos[idx].done = false;
+    save(); renderMemo(); return;
+  }
+  if(act === 'delMemo'){
+    S.memos.splice(idx,1);
+    save(); renderMemo(); return;
+  }
+});
+
+document.getElementById('collectHead').addEventListener('click', function(){
+  collectOpen = !collectOpen;
+  renderMemo();
 });
 
 document.getElementById('memoList').addEventListener('keydown', function(e){

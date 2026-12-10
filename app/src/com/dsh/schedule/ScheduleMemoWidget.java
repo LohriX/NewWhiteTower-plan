@@ -8,32 +8,25 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Build;
-import android.os.Bundle;
-import android.util.TypedValue;
-import android.view.View;
 import android.widget.RemoteViews;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-import java.text.SimpleDateFormat;
-import java.util.Date;
-import java.util.Locale;
-
-/** 备忘小组件：2×2 显示最新一条，4×2 左右各一条。 */
+/** 备忘小组件：始终显示最近两条备忘（第二条为空时显示占位提示）。 */
 public class ScheduleMemoWidget extends AppWidgetProvider {
 
     @Override
     public void onUpdate(Context context, AppWidgetManager appWidgetManager, int[] appWidgetIds) {
         for (int id : appWidgetIds) {
-            updateWidget(context, appWidgetManager, id, null);
+            updateWidget(context, appWidgetManager, id);
         }
     }
 
     @Override
     public void onAppWidgetOptionsChanged(Context context, AppWidgetManager appWidgetManager,
-                                          int appWidgetId, Bundle newOptions) {
-        updateWidget(context, appWidgetManager, appWidgetId, newOptions);
+                                          int appWidgetId, android.os.Bundle newOptions) {
+        updateWidget(context, appWidgetManager, appWidgetId);
     }
 
     public static void refresh(Context context) {
@@ -43,14 +36,14 @@ public class ScheduleMemoWidget extends AppWidgetProvider {
             int[] ids = mgr.getAppWidgetIds(cn);
             if (ids != null) {
                 for (int id : ids) {
-                    updateWidget(context, mgr, id, null);
+                    updateWidget(context, mgr, id);
                 }
             }
         } catch (Exception ignored) {
         }
     }
 
-    private static void updateWidget(Context context, AppWidgetManager mgr, int widgetId, Bundle options) {
+    private static void updateWidget(Context context, AppWidgetManager mgr, int widgetId) {
         RemoteViews rv = new RemoteViews(context.getPackageName(), R.layout.widget_memo_layout);
 
         SharedPreferences sp = context.getSharedPreferences("schedule_store", Context.MODE_PRIVATE);
@@ -74,27 +67,9 @@ public class ScheduleMemoWidget extends AppWidgetProvider {
             }
         }
 
-        Bundle opts = options;
-        if (opts == null) {
-            try {
-                opts = mgr.getAppWidgetOptions(widgetId);
-            } catch (Exception ignored) {
-            }
-        }
-        int widthDp = 0;
-        if (opts != null) {
-            widthDp = Math.max(opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0),
-                    opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, 0));
-        }
-        boolean wide = widthDp >= 170;
-
-        String todayLabel = new SimpleDateFormat("M月d日 E", Locale.CHINA).format(new Date());
-        rv.setTextViewText(R.id.widget_memo_title, wide ? "备忘 · " + todayLabel : "备忘");
+        rv.setTextViewText(R.id.widget_memo_title, "备忘");
         rv.setTextViewText(R.id.widget_memo_1, m1.length() == 0 ? "还没有备忘" : m1);
-        rv.setTextViewTextSize(R.id.widget_memo_1, TypedValue.COMPLEX_UNIT_SP, wide ? 12 : 13);
-
-        boolean showSecond = wide && m2.length() > 0;
-        rv.setViewVisibility(R.id.widget_memo_2, showSecond ? View.VISIBLE : View.GONE);
+        rv.setTextViewText(R.id.widget_memo_2, m2.length() == 0 ? "（暂无更多备忘）" : m2);
 
         int flags = PendingIntent.FLAG_UPDATE_CURRENT;
         if (Build.VERSION.SDK_INT >= 23) {
