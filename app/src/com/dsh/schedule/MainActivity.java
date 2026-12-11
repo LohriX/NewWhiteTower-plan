@@ -101,6 +101,21 @@ public class MainActivity extends Activity {
         ScheduleDailyWidget.refresh(this);
     }
 
+    private boolean resumeOnce = false;
+
+    /** 回到前台时重读存储：白塔单词可能刚通过广播加过星币。 */
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (!resumeOnce) {
+            resumeOnce = true;
+            return;
+        }
+        if (webView != null) {
+            webView.evaluateJavascript("window.__reloadStore&&window.__reloadStore()", null);
+        }
+    }
+
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);

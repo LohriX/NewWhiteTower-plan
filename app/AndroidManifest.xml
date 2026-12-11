@@ -1,10 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.dsh.schedule"
-    android:versionCode="6"
-    android:versionName="1.5">
+    android:versionCode="7"
+    android:versionName="1.6">
 
     <uses-sdk android:minSdkVersion="21" android:targetSdkVersion="34" />
+
+    <!-- 给白塔单词发星币用的签名级权限（同签名才生效） -->
+    <permission
+        android:name="com.dsh.schedule.permission.REWARD"
+        android:protectionLevel="signature" />
+    <uses-permission android:name="com.dsh.schedule.permission.REWARD" />
 
     <application
         android:label="@string/app_name"
@@ -22,6 +28,15 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <receiver
+            android:name=".RewardReceiver"
+            android:exported="true"
+            android:permission="com.dsh.schedule.permission.REWARD">
+            <intent-filter>
+                <action android:name="com.dsh.schedule.reward.ADD_COIN" />
+            </intent-filter>
+        </receiver>
 
         <receiver
             android:name=".ScheduleMemoWidget"

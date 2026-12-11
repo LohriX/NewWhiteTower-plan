@@ -15,6 +15,21 @@
   - 「计划表 · 日课与奖励」：4×2 左右分区，左边日课进度与待办、右边奖励余额与一件奖励，左右区域各自可点。
 - **备份**：设置里「导出文件 / 导入文件」，手机走系统文件选择器、电脑直接下载/选择 `.json`，两边备份文件通用；也保留复制文本、粘贴导入。
 
+## 1.6：和白塔单词联动
+
+装了「[白塔单词](https://github.com/LohriX/NewWhiteTower-Vocab)」之后，在那边完成今日背单词目标，
+这边会**自动加星币**（加多少在单词 App 的「今日目标与奖励」里自己设，1–100，每天只加一次）。
+
+改动只有四处，其余逻辑与 1.5 完全一致：
+
+1. `AndroidManifest.xml`：声明签名级权限 `com.dsh.schedule.permission.REWARD` 并自用，注册 `RewardReceiver`；versionName 1.6 / versionCode 7。
+2. `RewardReceiver.java`（新增）：收 `com.dsh.schedule.reward.ADD_COIN`，`amount` 限 1–100（越界丢弃），`balance += amount`，往 `log` 头部插一条「背单词 · 完成今日目标」，刷新两个小组件。
+3. `MainActivity.onResume`：回到前台时调 `window.__reloadStore()` 重读一遍存储——少了这一步，WebView 里旧的内存数据会在下次保存时把星币覆盖掉。
+4. `index.html`：`logCost()` 让奖励记录显示成 `+5`（不然是 `◆-5`），兑换总览只统计花费部分。
+
+两个 App 必须**同一签名**，否则签名级权限不生效、广播会被系统拒收。
+1.6 可以直接覆盖 1.5 安装，数据不动。
+
 ## 安装 / 使用
 
 **安卓**：下载仓库里的 `计划表.apk` 安装（安卓 5.0 及以上）。签名固定，以后的新版本可以直接覆盖升级，不用卸载。
@@ -43,7 +58,7 @@
 ```
 app/                     Android 应用源码
   assets/index.html      全部界面与逻辑（单文件，手机/电脑共用）
-  src/                    MainActivity、两个小组件、存储桥、备份接口
+  src/                    MainActivity、RewardReceiver、两个小组件、存储桥、备份接口
   res/                    图标、小组件布局与配置
 build.ps1                构建脚本（aapt2 → javac → d8 → zipalign → apksigner，并生成网页版）
 计划表.apk                已签名安装包

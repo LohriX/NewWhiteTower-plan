@@ -624,6 +624,11 @@ function tickDay(){
 
 /* ================= 渲染 ================= */
 function coinName(){ return esc(S.coin || '星币'); }
+/* 日志金额：负数来自别的 App 的收入（如背单词 +5），正数是花费 */
+function logCost(g){
+  var c = parseInt(g && g.cost, 10) || 0;
+  return c < 0 ? ('+' + (-c)) : ('◆' + c);
+}
 
 function renderAll(){
   renderDaily();
@@ -776,7 +781,7 @@ function renderReward(){
   if(n === 0){ lh = '<li class="log-empty">还没有兑换过。</li>'; }
   for(var k=0;k<n;k++){
     var g = S.log[k];
-    lh += '<li><span>'+esc(g.time||'')+' · '+esc(g.name)+'</span><span class="l-cost">◆'+g.cost+'</span></li>';
+    lh += '<li><span>'+esc(g.time||'')+' · '+esc(g.name)+'</span><span class="l-cost">'+logCost(g)+'</span></li>';
   }
   log.innerHTML = lh;
 }
@@ -1391,14 +1396,17 @@ document.getElementById('editMask').addEventListener('click', function(e){
 
 /* ---------- 兑换总览 ---------- */
 document.getElementById('logMore').addEventListener('click', function(){
-  var sum = 0;
-  for(var i=0;i<S.log.length;i++){ sum += S.log[i].cost; }
-  document.getElementById('logSum').innerHTML = '已兑换 <b>' + S.log.length + '</b> 次 · 共花费 ◆ <b>' + sum + '</b>';
+  var sum = 0, cnt = 0;
+  for(var i=0;i<S.log.length;i++){
+    var c = parseInt(S.log[i].cost,10) || 0;
+    if(c > 0){ sum += c; cnt++; }
+  }
+  document.getElementById('logSum').innerHTML = '已兑换 <b>' + cnt + '</b> 次 · 共花费 ◆ <b>' + sum + '</b>';
   var html = '';
   if(S.log.length === 0){ html = '<li class="log-empty">还没有兑换记录。</li>'; }
   for(var j=0;j<S.log.length;j++){
     var g = S.log[j];
-    html += '<li><span>' + esc(g.time||'') + ' · ' + esc(g.name) + '</span><span class="l-cost">◆' + g.cost + '</span></li>';
+    html += '<li><span>' + esc(g.time||'') + ' · ' + esc(g.name) + '</span><span class="l-cost">' + logCost(g) + '</span></li>';
   }
   document.getElementById('logAll').innerHTML = html;
   document.getElementById('logMask').hidden = false;
@@ -1641,6 +1649,18 @@ window.addEventListener('hashchange', function(){
   var h = /tab=(\w+)/.exec(location.hash || '');
   if(h && (h[1] === 'daily' || h[1] === 'memo' || h[1] === 'reward')){ showTab(h[1]); }
 });
+
+/* 从后台回到前台时重读一次存储：别的 App（白塔单词）可能刚加过星币 */
+window.__reloadStore = function(){
+  try{
+    var em = document.getElementById('editMask');
+    if(em && !em.hidden){ return; }
+    var lm = document.getElementById('logMask');
+    if(lm && !lm.hidden){ return; }
+    load();
+    renderAll();
+  }catch(e){}
+};
 
 })();
 </script>

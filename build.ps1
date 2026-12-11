@@ -13,6 +13,10 @@ if (-not $Jdk) {
 if (-not (Test-Path $Jdk)) { throw "JDK not found. Put it under tools\jdk17\ or pass -Jdk." }
 if (-not (Test-Path (Join-Path $Sdk 'platforms\android-34\android.jar'))) { throw "Android SDK platform-34 not found. Pass -Sdk." }
 
+# d8.bat / apksigner.bat 需要 JAVA_HOME
+$env:JAVA_HOME = $Jdk
+$env:PATH = (Join-Path $Jdk 'bin') + ';' + $env:PATH
+
 $javac     = Join-Path $Jdk 'bin\javac.exe'
 $keytool   = Join-Path $Jdk 'bin\keytool.exe'
 $bt        = Join-Path $Sdk 'build-tools\34.0.0'
