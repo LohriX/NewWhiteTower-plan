@@ -76,3 +76,7 @@ Write-Host "== 8/8 verify =="
 
 $size = [math]::Round((Get-Item "$out\PlanSchedule.apk").Length / 1KB, 1)
 Write-Host "`nDONE -> $out\PlanSchedule.apk  ($size KB)"
+
+# 同时生成电脑网页版（同一份页面，浏览器双击打开即用）
+Copy-Item "$app\assets\index.html" "$out\PlanSchedule.html" -Force
+Write-Host "WEB  -> $out\PlanSchedule.html"
