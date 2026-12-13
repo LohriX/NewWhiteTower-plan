@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
@@ -519,7 +519,7 @@ body.drag-mode{overflow:hidden;}
     </div>
     <label class="field">
       <span class="lb">虚拟奖励的名称</span>
-      <input id="coinInput" maxlength="8" placeholder="星币">
+      <input id="coinInput" maxlength="8" placeholder="暮色元">
     </label>
     <div class="sheet-btns">
       <button class="btn" id="btnExportFile">导出文件</button>
@@ -559,7 +559,7 @@ if(!Element.prototype.closest){
 
 /* ================= 存储 ================= */
 var KEY = 'schedule_v1';
-var DEF = { balance:0, coin:'星币', plans:{}, memos:[], rewards:[], log:[], lastDay:'', pomo:null };
+var DEF = { balance:0, coin:'暮色元', plans:{}, memos:[], rewards:[], log:[], lastDay:'', pomo:null };
 var S = DEF;
 
 function load(){
@@ -573,7 +573,7 @@ function load(){
   } else { S = merge({}); }
 }
 function merge(o){
-  var r = { balance:0, coin:'星币', plans:{}, memos:[], rewards:[], log:[], lastDay:'', pomo:null };
+  var r = { balance:0, coin:'暮色元', plans:{}, memos:[], rewards:[], log:[], lastDay:'', pomo:null };
   for(var k in r){ if(o && o[k]!==undefined && o[k]!==null){ r[k] = o[k]; } }
   return r;
 }
@@ -623,7 +623,7 @@ function tickDay(){
 }
 
 /* ================= 渲染 ================= */
-function coinName(){ return esc(S.coin || '星币'); }
+function coinName(){ return esc(S.coin || '暮色元'); }
 /* 日志金额：负数来自别的 App 的收入（如背单词 +5），正数是花费 */
 function logCost(g){
   var c = parseInt(g && g.cost, 10) || 0;
@@ -641,7 +641,7 @@ function updateBalance(){
   document.getElementById('balance').textContent = S.balance;
   document.getElementById('shopBal').textContent = S.balance;
   var els = document.getElementsByClassName('coinName');
-  for(var i=0;i<els.length;i++){ els[i].textContent = S.coin || '星币'; }
+  for(var i=0;i<els.length;i++){ els[i].textContent = S.coin || '暮色元'; }
 }
 
 function repeatingTemplates(){
@@ -1226,7 +1226,7 @@ function pomoPhaseDone(){
     pomo.round++;
     S.balance += p.reward;
     save(); updateBalance();
-    toast('完成一轮 · +' + p.reward + ' ' + (S.coin || '星币'));
+    toast('完成一轮 · +' + p.reward + ' ' + (S.coin || '暮色元'));
     if(pomo.round >= p.rounds){
       pomo.round = 0;
       pomo.phase = 'focus';
@@ -1288,7 +1288,7 @@ function gachaDraw(cost){
   save(); updateBalance(); renderReward();
   document.getElementById('gachaResult').textContent = pick;
   document.getElementById('gachaMask').hidden = false;
-  toast('-' + cost + ' ' + (S.coin || '星币'));
+  toast('-' + cost + ' ' + (S.coin || '暮色元'));
 }
 
 var gbtns = document.querySelectorAll('.gacha-btn');
@@ -1523,7 +1523,7 @@ function applyOrder(listEl, kind){
 /* ---------- 设置 ---------- */
 var mask = document.getElementById('mask');
 function openSheet(){
-  document.getElementById('coinInput').value = S.coin || '星币';
+  document.getElementById('coinInput').value = S.coin || '暮色元';
   document.getElementById('backupBox').className = 'backup-box';
   document.getElementById('backupText').value = '';
   mask.hidden = false;
